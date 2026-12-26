@@ -50,5 +50,19 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
+    implementation("com.google.mediapipe:tasks-retrieval:1.4.0") {
+        exclude(group = "com.google.ai.edge.litertlm", module = "litertlm-android")
+    }
+    runtimeOnly("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+
+    configurations.configureEach {
+        if (name.endsWith("CompileClasspath")) {
+            resolutionStrategy.force(
+                "org.jetbrains.kotlin:kotlin-stdlib:2.0.21",
+                "org.jetbrains.kotlin:kotlin-reflect:2.0.21"
+            )
+        }
+    }
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
