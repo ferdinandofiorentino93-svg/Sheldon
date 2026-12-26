@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import it.ferdi.sheldon.data.DuplicateGroup
+import it.ferdi.sheldon.data.DuplicateScanner
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 import it.ferdi.sheldon.data.MediaRepository
@@ -19,11 +21,15 @@ data class SheldonState(
     val isLoading: Boolean = false,
     val hasAccess: Boolean = false,
     val hasFullAccess: Boolean = false,
-    val message: String? = null
+    val message: String? = null,
+    val duplicateGroups: List<DuplicateGroup> = emptyList(),
+    val isAnalyzingDuplicates: Boolean = false,
+    val hasAnalyzedDuplicates: Boolean = false
 )
 
 class SheldonViewModel : ViewModel() {
     private val repository = MediaRepository()
+    private val duplicateScanner = DuplicateScanner()
 
     var state by mutableStateOf(SheldonState())
         private set
@@ -36,7 +42,7 @@ class SheldonViewModel : ViewModel() {
     }
 
     fun refresh(context: Context, hasFullAccess: Boolean) {
-        state = state.copy(isLoading = true, hasFullAccess = hasFullAccess, message = null)
+        state = state.copy(\n            isLoading = true,\n            hasFullAccess = hasFullAccess,\n            message = null,\n            duplicateGroups = emptyList(),\n            hasAnalyzedDuplicates = false\n        )
         viewModelScope.launch {
             runCatching {
                 val images = repository.loadImages(context.applicationContext)
@@ -48,8 +54,7 @@ class SheldonViewModel : ViewModel() {
                     isLoading = false,
                     hasAccess = true,
                     hasFullAccess = hasFullAccess,
-                    message = null
-                )
+                    message = null,\n                    duplicateGroups = emptyList(),\n                    hasAnalyzedDuplicates = false\n                )
             }.onFailure { error ->
                 state = state.copy(
                     isLoading = false,
@@ -59,6 +64,31 @@ class SheldonViewModel : ViewModel() {
         }
     }
 
+    fun analyzeDuplicates(context: Context) {
+        if (state.isAnalyzingDuplicates || state.items.isEmpty()) return
+        state = state.copy(isAnalyzingDuplicates = true, message = null)
+        viewModelScope.launch {
+            runCatching {
+                duplicateScanner.scan(context.applicationContext, state.items)
+            }.onSuccess { groups ->
+                state = state.copy(
+                    duplicateGroups = groups,
+                    isAnalyzingDuplicates = false,
+                    hasAnalyzedDuplicates = true,
+                    message = if (groups.isEmpty()) {
+                        "Analisi completata: non ho trovato gruppi di copie identiche o immagini molto simili."
+                    } else {
+                        "Analisi completata: ${groups.size} gruppi da controllare. Nessun file è stato modificato."
+                    }
+                )
+            }.onFailure { error ->
+                state = state.copy(
+                    isAnalyzingDuplicates = false,
+                    message = error.message ?: "Non è stato possibile analizzare le immagini."
+                )
+            }
+        }
+    }
     fun visibleItems(): List<MediaItem> {
         val query = state.searchQuery.trim().lowercase()
         return state.items.filter { item ->
