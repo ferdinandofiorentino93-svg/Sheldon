@@ -737,7 +737,7 @@ private fun MoveDialog(
 ) {
     var customName by remember { mutableStateOf("") }
     val quickFolders = listOf(
-        "Fotocamera", "Screenshot", "Scaricate",
+        "Foto", "Screenshot", "Scaricate",
         "Digitali", "Disegni", "Meme", "Scansioni", "Documenti",
         "Modificate", "Social", "Da-verificare"
     )
