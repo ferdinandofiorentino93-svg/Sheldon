@@ -32,6 +32,7 @@ data class MediaItem(
     val mimeType: String,
     val sizeBytes: Long,
     val dateAddedSeconds: Long,
+    val dateModifiedSeconds: Long,
     val width: Int,
     val height: Int,
     val relativePath: String,
