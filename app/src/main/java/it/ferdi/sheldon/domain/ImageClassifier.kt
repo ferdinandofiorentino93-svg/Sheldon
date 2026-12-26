@@ -55,7 +55,7 @@ object ImageClassifier {
     private val memeHints = listOf("meme", "memes", "reaction image", "reaction_image")
     private val scanApps = listOf(
         "camscanner", "cam scanner", "adobe scan", "adobescan",
-        "microsoft lens", "microsoftlens", "office lens", "officelens",
+        "microsoft lens", "microsoftlens", "microsoft.lens", "office lens", "officelens", "office.lens", "adobe.scan",
         "genius scan", "vflat", "notebloc", "scanbot", "simple scanner",
         "document scanner"
     )
