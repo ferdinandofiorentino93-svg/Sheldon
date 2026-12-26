@@ -42,7 +42,13 @@ class SheldonViewModel : ViewModel() {
     }
 
     fun refresh(context: Context, hasFullAccess: Boolean) {
-        state = state.copy(\n            isLoading = true,\n            hasFullAccess = hasFullAccess,\n            message = null,\n            duplicateGroups = emptyList(),\n            hasAnalyzedDuplicates = false\n        )
+        state = state.copy(
+            isLoading = true,
+            hasFullAccess = hasFullAccess,
+            message = null,
+            duplicateGroups = emptyList(),
+            hasAnalyzedDuplicates = false
+        )
         viewModelScope.launch {
             runCatching {
                 val images = repository.loadImages(context.applicationContext)
@@ -54,7 +60,10 @@ class SheldonViewModel : ViewModel() {
                     isLoading = false,
                     hasAccess = true,
                     hasFullAccess = hasFullAccess,
-                    message = null,\n                    duplicateGroups = emptyList(),\n                    hasAnalyzedDuplicates = false\n                )
+                    message = null,
+                    duplicateGroups = emptyList(),
+                    hasAnalyzedDuplicates = false
+                )
             }.onFailure { error ->
                 state = state.copy(
                     isLoading = false,
