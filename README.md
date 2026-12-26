@@ -12,6 +12,7 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Ricerca, filtri per categoria e selezione multipla.
 - Spostamento reale in `Pictures/Sheldon/<raccolta>/`, con aggiornamento del percorso MediaStore: le immagini restano visibili nelle gallerie Android.
 - Eliminazione tramite la richiesta di conferma di Android.
+- Modulo separato **ChatGPT** con collegamenti alle aree ufficiali Immagini e Libreria/Spazio, più istruzioni di rimozione assistita.
 
 ## Privacy e permessi
 
@@ -37,6 +38,15 @@ APK generato in:
 `app/build/outputs/apk/debug/app-debug.apk`
 
 GitHub Actions esegue automaticamente la build a ogni push su `main` e pubblica l'APK come artifact del workflow.
+
+## Gestione assistita della Libreria ChatGPT
+
+Il modulo ChatGPT apre le pagine ufficiali e mostra le istruzioni per rimuovere immagini e file. Non accede alle credenziali, cookie o token dell'account e non dichiara di poter leggere o cancellare in automatico i contenuti remoti: queste operazioni restano eseguite dall'utente nell'app o nel sito ChatGPT.
+
+Riferimenti ufficiali:
+- [Immagini in ChatGPT](https://help.openai.com/it-it/articles/11084440-images-in-chatgpt)
+- [Usare la Libreria per gestire i file](https://help.openai.com/it-it/articles/20001052-using-library-to-manage-files-in-chatgpt)
+- [Chat e conservazione dei file](https://help.openai.com/en/articles/8983778-chat-and-file-retention-in-chatgpt)
 
 ## Limiti della classificazione
 
