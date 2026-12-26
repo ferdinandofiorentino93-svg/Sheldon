@@ -37,7 +37,7 @@ object ImageClassifier {
     private val downloadFolders = listOf("download", "downloads")
     private val editApps = listOf(
         "lightroom", "snapseed", "vsco", "photoshop", "picsart",
-        "facetune", "pixelmator", "polarr", "adobe"
+        "facetune", "pixelmator", "polarr", "adobe photoshop"
     )
     private val digitalApps = listOf(
         "canva", "ibispaint", "ibis paint", "medibang", "procreate",
