@@ -329,7 +329,7 @@ class SemanticImageSearchEngine {
     }
 
     private fun imageSignature(item: MediaItem): String =
-        MODEL_ID + "|" + item.sizeBytes + "|" + item.dateAddedSeconds + "|" +
+        MODEL_ID + "|" + item.sizeBytes + "|" + item.dateAddedSeconds + "|" + item.dateModifiedSeconds + "|" +
             item.width + "|" + item.height + "|" + item.displayName + "|" + item.relativePath
 
     private fun modelFile(context: Context): File =
