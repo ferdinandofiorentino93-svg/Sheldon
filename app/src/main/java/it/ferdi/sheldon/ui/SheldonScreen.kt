@@ -318,6 +318,46 @@ private fun DuplicateReviewPanel(
             }
         }
 
+        if (state.hasAccess && !state.hasFullAccess) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    "Accesso parziale: l'analisi considera soltanto le immagini autorizzate da Android.",
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+
+        if (state.hasAnalyzedDuplicates && state.duplicateGroups.isNotEmpty()) {
+            val reclaimableBytes = state.duplicateGroups
+                .filter { it.kind.name == "EXACT" }
+                .sumOf { group ->
+                    (group.images.sumOf { it.sizeBytes } - (group.images.maxOfOrNull { it.sizeBytes } ?: 0L))
+                        .coerceAtLeast(0L)
+                }
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("Spazio potenzialmente recuperabile", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        formatBytes(reclaimableBytes) + " stimati dalle sole copie identiche",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "È una stima: controlla i gruppi e conserva almeno una copia. Le immagini solo simili non vengono conteggiate.",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
         when {
             !state.hasAccess -> PermissionPanel(onRequestPermission)
             !state.hasAnalyzedDuplicates -> Box(
