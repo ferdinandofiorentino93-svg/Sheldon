@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as columnItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -60,7 +63,7 @@ import coil.compose.AsyncImage
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 
-private enum class SheldonSection { PHONE, CHATGPT }
+private enum class SheldonSection { PHONE, DUPLICATES, CHATGPT }
 
 @Composable
 fun SheldonScreen(
@@ -68,6 +71,7 @@ fun SheldonScreen(
     visibleItems: List<MediaItem>,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
+    onAnalyzeDuplicates: () -> Unit,
     onSearchChanged: (String) -> Unit,
     onCategorySelected: (ImageCategory?) -> Unit,
     onToggleSelection: (Long) -> Unit,
@@ -121,6 +125,11 @@ fun SheldonScreen(
                         label = { Text("Telefono") }
                     )
                     FilterChip(
+                        selected = activeSection == SheldonSection.DUPLICATES,
+                        onClick = { activeSection = SheldonSection.DUPLICATES },
+                        label = { Text("Duplicati") }
+                    )
+                    FilterChip(
                         selected = activeSection == SheldonSection.CHATGPT,
                         onClick = { activeSection = SheldonSection.CHATGPT },
                         label = { Text("ChatGPT") }
@@ -129,9 +138,10 @@ fun SheldonScreen(
             }
         },
         bottomBar = {
-            if (activeSection == SheldonSection.PHONE && state.selectedIds.isNotEmpty()) {
+            if (activeSection != SheldonSection.CHATGPT && state.selectedIds.isNotEmpty()) {
                 SelectionBar(
                     selectedCount = state.selectedIds.size,
+                    selectedBytes = state.items.filter { it.id in state.selectedIds }.sumOf { it.sizeBytes },
                     onMove = { showMoveDialog = true },
                     onDelete = onDeleteRequest,
                     onCorrect = { showCorrectionDialog = true },
@@ -151,6 +161,12 @@ fun SheldonScreen(
                     onOpenLibrary = onOpenChatGptLibrary,
                     onOpenImages = onOpenChatGptImages,
                     onOpenGuide = onOpenChatGptGuide
+                )
+            } else if (activeSection == SheldonSection.DUPLICATES) {
+                DuplicateReviewPanel(
+                    state = state,
+                    onAnalyze = onAnalyzeDuplicates,
+                    onToggleSelection = onToggleSelection
                 )
             } else {
             if (state.hasAccess && !state.hasFullAccess) {
@@ -256,6 +272,149 @@ fun SheldonScreen(
             }
         )
     }
+}
+
+@Composable
+private fun DuplicateReviewPanel(
+    state: SheldonState,
+    onAnalyze: () -> Unit,
+    onToggleSelection: (Long) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Trova copie e immagini simili", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Sheldon confronta i file in locale: SHA-256 per riconoscere copie identiche e una firma visiva per suggerire immagini simili.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onAnalyze,
+                    enabled = state.hasAccess && !state.isAnalyzingDuplicates && state.items.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (state.hasAnalyzedDuplicates) "Ripeti analisi" else "Analizza la libreria")
+                }
+                if (state.isAnalyzingDuplicates) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("Sto confrontando le immagini sul dispositivo…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Text(
+                    "Le immagini simili sono solo suggerimenti: controllale prima di decidere. Nessun file viene eliminato durante l'analisi.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+
+        when {
+            !state.hasAccess -> PermissionPanel(onRequestPermission = {})
+            !state.hasAnalyzedDuplicates -> Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Avvia l'analisi per individuare copie e immagini simili.")
+            }
+            state.duplicateGroups.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Non ho trovato gruppi da controllare.")
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                columnItems(state.duplicateGroups, key = { it.id }) { group ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(group.kind.label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(group.images.size.toString() + " immagini", style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(group.kind.explanation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                columnItems(group.images, key = { it.id }) { image ->
+                                    DuplicateMediaTile(
+                                        item = image,
+                                        selected = image.id in state.selectedIds,
+                                        onClick = { onToggleSelection(image.id) }
+                                    )
+                                }
+                            }
+                            Text(
+                                "Seleziona le immagini da gestire. Per eliminare, Android mostrerà la propria richiesta di conferma.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DuplicateMediaTile(
+    item: MediaItem,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.width(164.dp).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+            else MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column {
+            AsyncImage(
+                model = item.uri,
+                contentDescription = item.displayName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(112.dp)
+            )
+            Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(item.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Text(formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                Text(item.width.toString() + " × " + item.height, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (selected) "Selezionata" else "Tocca per selezionare", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes < 1024L) return bytes.toString() + " B"
+    val units = listOf("KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var unitIndex = -1
+    do {
+        value /= 1024.0
+        unitIndex++
+    } while (value >= 1024.0 && unitIndex < units.lastIndex)
+    return String.format(java.util.Locale.ITALY, "%.1f %s", value, units[unitIndex])
 }
 
 @Composable
@@ -416,6 +575,7 @@ private fun MediaTile(
 @Composable
 private fun SelectionBar(
     selectedCount: Int,
+    selectedBytes: Long,
     onMove: () -> Unit,
     onCorrect: () -> Unit,
     onDelete: () -> Unit,
@@ -431,10 +591,10 @@ private fun SelectionBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    selectedCount.toString() + " selezionate",
-                    fontWeight = FontWeight.SemiBold
-                )
+                Column {
+                    Text(selectedCount.toString() + " selezionate", fontWeight = FontWeight.SemiBold)
+                    Text("Spazio selezionato: " + formatBytes(selectedBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 TextButton(onClick = onClear) { Text("Annulla") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
