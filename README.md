@@ -11,6 +11,9 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Indicazione della confidenza e della motivazione della classificazione.
 - Correzione manuale della categoria; le correzioni vengono ricordate localmente per le immagini interessate.
 - Ricerca, filtri per categoria e selezione multipla.
+- Ricerca semantica locale con EmbeddingGemma 2 Text–Vision: scrivi richieste come “fumetti”, “manga”, “Batman”, “animali” o “paesaggi” per trovare le immagini pertinenti in tutta la galleria autorizzata.
+- Primo utilizzo: download del modello multimodale (circa 388 MB), verificato tramite SHA-256; dopo il download, ricerca e indicizzazione funzionano offline.
+- Indice semantico privato sul dispositivo: conserva vettori e ID MediaStore, non copie delle fotografie. Reindicizza le immagini quando cambiano dimensione, nome, percorso o data di modifica.
 - Analisi locale dei duplicati: SHA-256 per identificare copie identiche anche con nome o cartella diversi.
 - Rilevamento prudente di immagini visivamente simili tramite hash percettivo su miniature locali; i risultati sono suggerimenti da verificare, non duplicati certi.
 - Raggruppamento dei risultati con anteprime selezionabili e stima dello spazio recuperabile calcolata soltanto sulle copie identiche, mantenendo almeno una copia per gruppo.
@@ -21,7 +24,7 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 
 ## Privacy e permessi
 
-L'elaborazione avviene sul dispositivo. Sheldon non invia immagini a servizi cloud e non richiede un account.
+L'elaborazione delle immagini avviene sul dispositivo. Sheldon non invia fotografie, vettori o ricerche a servizi cloud e non richiede un account. La connessione Internet serve soltanto a scaricare il modello IA la prima volta; il modello e l'indice restano nella memoria privata dell'app.
 
 Android controlla l'accesso alle immagini. Su Android 14 e successivi è possibile concedere l'accesso completo oppure soltanto alle immagini selezionate. Per organizzare tutta la libreria occorre scegliere l'accesso completo. Prima di spostare o eliminare file, Android mostra la propria richiesta di autorizzazione.
 
@@ -29,7 +32,7 @@ Android controlla l'accesso alle immagini. Su Android 14 e successivi è possibi
 
 - Android 11 (API 30) o superiore.
 - JDK 17.
-- Gradle 8.9.
+- Gradle 8.14.3.
 - Android SDK Platform 35.
 
 ## Build locale
@@ -59,4 +62,4 @@ L'analisi viene avviata manualmente dalla sezione **Duplicati**. Le copie identi
 
 ## Limiti della classificazione
 
-La provenienza non è sempre ricostruibile con certezza: le categorie per meme, disegni, scansioni e documenti si basano su segnali riconoscibili in nome, cartella, app proprietaria o software EXIF, non su una comprensione visiva semantica. Alcune app rimuovono i metadati, rinominano i file o salvano immagini in cartelle generiche. Sheldon combina quindi più indizi e riduce la confidenza quando sono deboli o discordanti; in caso di dubbio usa **Da verificare**. La classificazione resta basata su regole locali e non invia immagini a un modello IA remoto.
+La provenienza non è sempre ricostruibile con certezza: le categorie per meme, disegni, scansioni e documenti si basano su segnali riconoscibili in nome, cartella, app proprietaria o software EXIF, non su una comprensione visiva semantica. Alcune app rimuovono i metadati, rinominano i file o salvano immagini in cartelle generiche. Sheldon combina quindi più indizi e riduce la confidenza quando sono deboli o discordanti; in caso di dubbio usa **Da verificare**. La classificazione euristica resta basata su regole locali. La ricerca semantica usa invece un modello IA multimodale eseguito sul telefono, senza inviare le immagini a un server.
