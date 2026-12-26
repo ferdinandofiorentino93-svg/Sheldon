@@ -62,7 +62,11 @@ class MediaRepository {
                 val exifRelevantHints = listOf(
                     "dcim", "camera", "download", "lightroom", "snapseed",
                     "photoshop", "picsart", "canva", "procreate", "ibis",
-                    "midjourney", "stable diffusion", "firefly"
+                    "medibang", "krita", "sketchbook", "clip studio",
+                    "midjourney", "stable diffusion", "firefly", "meme",
+                    "camscanner", "adobe scan", "adobescan", "microsoft lens",
+                    "officelens", "genius scan", "vflat", "notebloc",
+                    "scanner", "document", "documents", "fattura", "invoice"
                 )
                 val shouldReadExif = exifRelevantHints.any { hint ->
                     relativePath.contains(hint, ignoreCase = true) ||
