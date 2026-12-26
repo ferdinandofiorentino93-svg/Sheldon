@@ -57,7 +57,7 @@ object ImageClassifier {
         "camscanner", "cam scanner", "adobe scan", "adobescan",
         "microsoft lens", "microsoftlens", "microsoft.lens", "office lens", "officelens", "office.lens", "adobe.scan",
         "genius scan", "vflat", "notebloc", "scanbot", "simple scanner",
-        "document scanner"
+        "document scanner", "scanner"
     )
     private val documentApps = listOf(
         "adobe acrobat", "microsoft office", "wps office", "google docs"
