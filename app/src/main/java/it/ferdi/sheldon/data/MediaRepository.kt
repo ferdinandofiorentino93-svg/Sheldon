@@ -64,8 +64,8 @@ class MediaRepository {
                     "photoshop", "picsart", "canva", "procreate", "ibis",
                     "medibang", "krita", "sketchbook", "clip studio",
                     "midjourney", "stable diffusion", "firefly", "meme",
-                    "camscanner", "adobe scan", "adobescan", "microsoft lens",
-                    "officelens", "genius scan", "vflat", "notebloc",
+                    "camscanner", "adobe scan", "adobescan", "adobe.scan", "microsoft lens", "microsoft.lens",
+                    "officelens", "office.lens", "genius scan", "vflat", "notebloc",
                     "scanner", "document", "documents", "fattura", "invoice"
                 )
                 val shouldReadExif = exifRelevantHints.any { hint ->
