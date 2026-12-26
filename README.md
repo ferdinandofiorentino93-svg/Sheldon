@@ -7,7 +7,7 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Scansione delle immagini locali tramite MediaStore.
 - Classificazione per foto, screenshot, download, creazioni digitali/IA, disegni, meme, scansioni, documenti, immagini modificate, social/messaggistica e immagini da verificare.
 - Analisi locale con segnali pesati: nome, cartella, app proprietaria e metadati EXIF quando disponibili.
-- Rilevamento più prudente di screenshot, social/chat, download, fotoritocco e creazioni digitali; in caso di segnali contrastanti l'immagine viene lasciata in **Da verificare** invece di assegnare una categoria poco affidabile.
+- Rilevamento prudente di screenshot, social/chat, download, fotoritocco, creazioni digitali/IA, disegni, meme, scansioni e documenti usando indizi locali; in caso di segnali contrastanti l'immagine viene lasciata in **Da verificare** invece di assegnare una categoria poco affidabile.
 - Indicazione della confidenza e della motivazione della classificazione.
 - Correzione manuale della categoria; le correzioni vengono ricordate localmente per le immagini interessate.
 - Ricerca, filtri per categoria e selezione multipla.
