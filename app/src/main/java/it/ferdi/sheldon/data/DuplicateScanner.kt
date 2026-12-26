@@ -155,14 +155,16 @@ class DuplicateScanner {
         var source: Bitmap? = null
         var bitmap: Bitmap? = null
         return try {
-            source = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
+            val original = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
+            source = original
             // loadThumbnail conserva le proporzioni: normalizziamo a 9x8 prima di leggere i pixel.
-            bitmap = Bitmap.createScaledBitmap(source, 9, 8, true)
+            val normalized = Bitmap.createScaledBitmap(original, 9, 8, true)
+            bitmap = normalized
             var result = 0L
             for (y in 0 until 8) {
                 for (x in 0 until 8) {
-                    val left = luminance(bitmap.getPixel(x, y))
-                    val right = luminance(bitmap.getPixel(x + 1, y))
+                    val left = luminance(normalized.getPixel(x, y))
+                    val right = luminance(normalized.getPixel(x + 1, y))
                     result = (result shl 1) or (if (left > right) 1L else 0L)
                 }
             }
