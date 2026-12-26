@@ -1,9 +1,11 @@
 package it.ferdi.sheldon
 
 import android.Manifest
+import android.content.Intent
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.widget.Toast
@@ -136,6 +138,9 @@ private fun SheldonApp(viewModel: SheldonViewModel = viewModel()) {
             }
         },
         onCorrectCategory = { category -> viewModel.correctSelected(context, category) },
+        onOpenChatGptLibrary = { openExternalPage(context, "https://chatgpt.com/library") },
+        onOpenChatGptImages = { openExternalPage(context, "https://chatgpt.com/images/") },
+        onOpenChatGptGuide = { openExternalPage(context, "https://help.openai.com/it-it/articles/11084440-images-in-chatgpt") },
         onClearSelection = viewModel::clearSelection
     )
 }
@@ -178,5 +183,14 @@ private fun requiredImagePermissions(): Array<String> {
         )
         Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
         else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+}
+
+
+private fun openExternalPage(context: android.content.Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {
+        Toast.makeText(context, "Impossibile aprire il collegamento.", Toast.LENGTH_LONG).show()
     }
 }
