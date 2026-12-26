@@ -94,6 +94,7 @@ private fun SheldonApp(viewModel: SheldonViewModel = viewModel()) {
         onRequestPermission = {
             permissionLauncher.launch(requiredImagePermissions())
         },
+        onAnalyzeDuplicates = { viewModel.analyzeDuplicates(context) },
         onRefresh = {
             val permission = readImagePermissionState(context)
             viewModel.updatePermission(permission.hasAccess, permission.hasFullAccess)
