@@ -87,6 +87,7 @@ fun SheldonScreen(
 ) {
     var showMoveDialog by remember { mutableStateOf(false) }
     var showCorrectionDialog by remember { mutableStateOf(false) }
+    var showDeletePreview by remember { mutableStateOf(false) }
     var activeSection by remember { mutableStateOf(SheldonSection.PHONE) }
 
     Scaffold(
@@ -103,8 +104,11 @@ fun SheldonScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Sheldon", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                             Text(
-                                if (activeSection == SheldonSection.PHONE) "Gestore locale delle immagini"
-                                else "Gestione assistita della Libreria ChatGPT",
+                                when (activeSection) {
+                                    SheldonSection.PHONE -> "Gestore locale delle immagini"
+                                    SheldonSection.DUPLICATES -> "Analisi duplicati e immagini simili"
+                                    SheldonSection.CHATGPT -> "Gestione assistita della Libreria ChatGPT"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -144,7 +148,7 @@ fun SheldonScreen(
                     selectedCount = state.selectedIds.size,
                     selectedBytes = state.items.filter { it.id in state.selectedIds }.sumOf { it.sizeBytes },
                     onMove = { showMoveDialog = true },
-                    onDelete = onDeleteRequest,
+                    onDelete = { showDeletePreview = true },
                     onCorrect = { showCorrectionDialog = true },
                     onClear = onClearSelection
                 )
@@ -271,6 +275,56 @@ fun SheldonScreen(
             onCategorySelected = { category ->
                 showCorrectionDialog = false
                 onCorrectCategory(category)
+            }
+        )
+    }
+
+    if (showDeletePreview) {
+        val selectedForPreview = state.items.filter { it.id in state.selectedIds }
+        val selectedBytes = selectedForPreview.sumOf { it.sizeBytes }
+        AlertDialog(
+            onDismissRequest = { showDeletePreview = false },
+            title = { Text("Controlla prima di eliminare") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        selectedForPreview.size.toString() + " immagini selezionate · " + formatBytes(selectedBytes),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text("Controlla le anteprime. La cancellazione partirà solo dopo questa scelta e la successiva conferma di Android.")
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth().height(132.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        columnItems(selectedForPreview, key = { it.id }) { image ->
+                            AsyncImage(
+                                model = image.uri,
+                                contentDescription = image.displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.width(112.dp).height(112.dp).clip(RoundedCornerShape(10.dp))
+                            )
+                        }
+                    }
+                    Text(
+                        "Le immagini saranno rimosse dalla galleria del telefono. Questa operazione non può essere annullata da Sheldon.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeletePreview = false
+                        onDeleteRequest()
+                    },
+                    enabled = selectedForPreview.isNotEmpty()
+                ) {
+                    Text("Continua con Android")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeletePreview = false }) { Text("Annulla") }
             }
         )
     }
@@ -480,6 +534,10 @@ private fun SummaryRow(items: List<MediaItem>) {
     val camera = items.count { it.category == ImageCategory.CAMERA }
     val screen = items.count { it.category == ImageCategory.SCREENSHOT }
     val digital = items.count { it.category == ImageCategory.DIGITAL }
+    val drawings = items.count { it.category == ImageCategory.DRAWING }
+    val memes = items.count { it.category == ImageCategory.MEME }
+    val scans = items.count { it.category == ImageCategory.SCAN }
+    val documents = items.count { it.category == ImageCategory.DOCUMENT }
     val edited = items.count { it.category == ImageCategory.EDITED }
     val uncertain = items.count { it.category == ImageCategory.OTHER }
 
@@ -494,6 +552,10 @@ private fun SummaryRow(items: List<MediaItem>) {
         SummaryPill("Foto", camera)
         SummaryPill("Screenshot", screen)
         SummaryPill("Digitali", digital)
+        SummaryPill("Disegni", drawings)
+        SummaryPill("Meme", memes)
+        SummaryPill("Scansioni", scans)
+        SummaryPill("Documenti", documents)
         SummaryPill("Modificate", edited)
         SummaryPill("Da verificare", uncertain)
     }
@@ -676,7 +738,8 @@ private fun MoveDialog(
     var customName by remember { mutableStateOf("") }
     val quickFolders = listOf(
         "Fotocamera", "Screenshot", "Scaricate",
-        "Digitali", "Modificate", "Social", "Da-verificare"
+        "Digitali", "Disegni", "Meme", "Scansioni", "Documenti",
+        "Modificate", "Social", "Da-verificare"
     )
 
     AlertDialog(
