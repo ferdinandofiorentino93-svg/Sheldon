@@ -74,11 +74,12 @@ class SheldonViewModel : ViewModel() {
     }
 
     fun analyzeDuplicates(context: Context) {
-        if (state.isAnalyzingDuplicates || state.items.isEmpty()) return
+        val imagesSnapshot = state.items
+        if (state.isAnalyzingDuplicates || imagesSnapshot.isEmpty()) return
         state = state.copy(isAnalyzingDuplicates = true, message = null)
         viewModelScope.launch {
             runCatching {
-                duplicateScanner.scan(context.applicationContext, state.items)
+                duplicateScanner.scan(context.applicationContext, imagesSnapshot)
             }.onSuccess { groups ->
                 state = state.copy(
                     duplicateGroups = groups,
