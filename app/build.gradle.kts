@@ -58,8 +58,8 @@ dependencies {
     configurations.configureEach {
         if (name.endsWith("CompileClasspath")) {
             resolutionStrategy.force(
-                "org.jetbrains.kotlin:kotlin-stdlib:2.0.21",
-                "org.jetbrains.kotlin:kotlin-reflect:2.0.21"
+                "org.jetbrains.kotlin:kotlin-stdlib:2.2.20",
+                "org.jetbrains.kotlin:kotlin-reflect:2.2.20"
             )
         }
     }
