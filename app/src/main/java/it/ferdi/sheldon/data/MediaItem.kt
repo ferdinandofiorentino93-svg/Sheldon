@@ -10,6 +10,7 @@ enum class ImageCategory(
     SCREENSHOT("Screenshot", "Screenshot"),
     DOWNLOAD("Scaricate", "Scaricate"),
     DIGITAL("Digitali", "Digitali"),
+    EDITED("Modificate", "Modificate"),
     SOCIAL("Social e chat", "Social"),
     OTHER("Da verificare", "Da-verificare")
 }

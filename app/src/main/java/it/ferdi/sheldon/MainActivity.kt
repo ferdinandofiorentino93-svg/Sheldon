@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 import it.ferdi.sheldon.ui.SheldonScreen
 import it.ferdi.sheldon.ui.SheldonViewModel
@@ -135,6 +135,7 @@ private fun SheldonApp(viewModel: SheldonViewModel = viewModel()) {
                 }
             }
         },
+        onCorrectCategory = { category -> viewModel.correctSelected(context, category) },
         onClearSelection = viewModel::clearSelection
     )
 }

@@ -75,9 +75,11 @@ fun SheldonScreen(
     onSelectAll: () -> Unit,
     onMoveRequest: (String) -> Unit,
     onDeleteRequest: () -> Unit,
+    onCorrectCategory: (ImageCategory) -> Unit,
     onClearSelection: () -> Unit
 ) {
     var showMoveDialog by remember { mutableStateOf(false) }
+    var showCorrectionDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -105,6 +107,7 @@ fun SheldonScreen(
                     selectedCount = state.selectedIds.size,
                     onMove = { showMoveDialog = true },
                     onDelete = onDeleteRequest,
+                    onCorrect = { showCorrectionDialog = true },
                     onClear = onClearSelection
                 )
             }
@@ -208,6 +211,16 @@ fun SheldonScreen(
             }
         )
     }
+
+    if (showCorrectionDialog) {
+        CategoryCorrectionDialog(
+            onDismiss = { showCorrectionDialog = false },
+            onCategorySelected = { category ->
+                showCorrectionDialog = false
+                onCorrectCategory(category)
+            }
+        )
+    }
 }
 
 @Composable
@@ -230,6 +243,7 @@ private fun SummaryRow(items: List<MediaItem>) {
     val camera = items.count { it.category == ImageCategory.CAMERA }
     val screen = items.count { it.category == ImageCategory.SCREENSHOT }
     val digital = items.count { it.category == ImageCategory.DIGITAL }
+    val edited = items.count { it.category == ImageCategory.EDITED }
     val uncertain = items.count { it.category == ImageCategory.OTHER }
 
     Row(
@@ -243,6 +257,7 @@ private fun SummaryRow(items: List<MediaItem>) {
         SummaryPill("Foto", camera)
         SummaryPill("Screenshot", screen)
         SummaryPill("Digitali", digital)
+        SummaryPill("Modificate", edited)
         SummaryPill("Da verificare", uncertain)
     }
 }
@@ -367,6 +382,7 @@ private fun MediaTile(
 private fun SelectionBar(
     selectedCount: Int,
     onMove: () -> Unit,
+    onCorrect: () -> Unit,
     onDelete: () -> Unit,
     onClear: () -> Unit
 ) {
@@ -386,23 +402,29 @@ private fun SelectionBar(
                 )
                 TextButton(onClick = onClear) { Text("Annulla") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onMove,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.DriveFileMove, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text("Sposta")
                 }
                 OutlinedButton(
-                    onClick = onDelete,
+                    onClick = onCorrect,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Elimina")
+                    Text("Categoria")
                 }
+            }
+            OutlinedButton(
+                onClick = onDelete,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Elimina selezionate")
             }
         }
     }
@@ -416,7 +438,7 @@ private fun MoveDialog(
     var customName by remember { mutableStateOf("") }
     val quickFolders = listOf(
         "Fotocamera", "Screenshot", "Scaricate",
-        "Digitali", "Social", "Da-verificare"
+        "Digitali", "Modificate", "Social", "Da-verificare"
     )
 
     AlertDialog(
@@ -454,6 +476,33 @@ private fun MoveDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Annulla") }
+        }
+    )
+}
+
+@Composable
+private fun CategoryCorrectionDialog(
+    onDismiss: () -> Unit,
+    onCategorySelected: (ImageCategory) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Correggi classificazione") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Scegli la categoria corretta. Sheldon ricorderà la tua scelta per queste immagini.")
+                ImageCategory.entries.forEach { category ->
+                    OutlinedButton(
+                        onClick = { onCategorySelected(category) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(category.label)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Chiudi") }
         }
     )
 }

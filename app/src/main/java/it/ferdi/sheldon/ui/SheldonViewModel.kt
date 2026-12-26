@@ -39,7 +39,8 @@ class SheldonViewModel : ViewModel() {
         state = state.copy(isLoading = true, hasFullAccess = hasFullAccess, message = null)
         viewModelScope.launch {
             runCatching {
-                repository.loadImages(context.applicationContext)
+                val images = repository.loadImages(context.applicationContext)
+                applySavedCorrections(context.applicationContext, images)
             }.onSuccess { images ->
                 state = state.copy(
                     items = images,
@@ -103,6 +104,36 @@ class SheldonViewModel : ViewModel() {
         state = state.copy(selectedIds = emptySet())
     }
 
+    fun correctSelected(context: Context, category: ImageCategory) {
+        val selected = selectedItems()
+        if (selected.isEmpty()) return
+
+        val prefs = context.applicationContext.getSharedPreferences(
+            "sheldon_image_classifications",
+            Context.MODE_PRIVATE
+        )
+        prefs.edit().apply {
+            selected.forEach { image ->
+                putString("category_" + image.id, category.name)
+            }
+        }.apply()
+
+        val selectedIds = selected.map { it.id }.toSet()
+        state = state.copy(
+            items = state.items.map { image ->
+                if (image.id in selectedIds) {
+                    image.copy(
+                        category = category,
+                        confidence = 100,
+                        classificationReason = "Categoria corretta manualmente: Sheldon ricorderà questa scelta."
+                    )
+                } else image
+            },
+            selectedIds = emptySet(),
+            message = "Categoria aggiornata. La tua correzione è stata salvata sul dispositivo."
+        )
+    }
+
     fun moveImages(context: Context, items: List<MediaItem>, folder: String) {
         state = state.copy(isLoading = true)
         viewModelScope.launch {
@@ -113,6 +144,25 @@ class SheldonViewModel : ViewModel() {
                 message = "Spostate: " + result.moved + " · Non riuscite: " + result.failed
             )
             refresh(context, state.hasFullAccess)
+        }
+    }
+
+    private fun applySavedCorrections(
+        context: Context,
+        images: List<MediaItem>
+    ): List<MediaItem> {
+        val prefs = context.getSharedPreferences(
+            "sheldon_image_classifications",
+            Context.MODE_PRIVATE
+        )
+        return images.map { image ->
+            val saved = prefs.getString("category_" + image.id, null)
+            val category = ImageCategory.entries.firstOrNull { it.name == saved }
+            if (category == null) image else image.copy(
+                category = category,
+                confidence = 100,
+                classificationReason = "Categoria corretta manualmente."
+            )
         }
     }
 }

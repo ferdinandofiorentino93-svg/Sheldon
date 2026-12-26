@@ -33,10 +33,14 @@ object ImageClassifier {
     private val downloadHints = listOf(
         "/download/", "/downloads/", "download/", "download_"
     )
+    private val editedHints = listOf(
+        "lightroom", "snapseed", "vsco", "adobe", "photoshop",
+        "picsart", "facetune", "edited", "edit_", "ritoccata"
+    )
     private val digitalHints = listOf(
-        "canva", "picsart", "ibispaint", "ibis paint", "medibang",
-        "procreate", "photoshop", "illustrator", "krita", "sketchbook",
-        "midjourney", "stable diffusion", "dall-e", "dalle", "ai-generated",
+        "canva", "ibispaint", "ibis paint", "medibang", "procreate",
+        "illustrator", "krita", "sketchbook", "midjourney",
+        "stable diffusion", "dall-e", "dalle", "ai-generated",
         "ai_generated", "generated", "generata", "grafica", "digital-art"
     )
     private val cameraPackages = listOf(
@@ -82,6 +86,16 @@ object ImageClassifier {
             )
         }
 
+        if (editedHints.any { combined.contains(it) } ||
+            editedHints.any { software.contains(it) }
+        ) {
+            return MediaClassification(
+                ImageCategory.EDITED,
+                91,
+                "Cartella, applicazione o metadati associati a un software di fotoritocco."
+            )
+        }
+
         if (exif.containsCameraEvidence) {
             return MediaClassification(
                 ImageCategory.CAMERA,
@@ -106,13 +120,13 @@ object ImageClassifier {
             return MediaClassification(
                 ImageCategory.DIGITAL,
                 91,
-                "Cartella, nome o software riconducibile alla creazione o modifica digitale."
+                "Cartella, nome o software riconducibile a illustrazione, grafica o creazione digitale."
             )
         }
 
         if (software.isNotBlank()) {
             return MediaClassification(
-                ImageCategory.DIGITAL,
+                ImageCategory.EDITED,
                 68,
                 "È presente un software nei metadati, ma non è possibile stabilire con certezza la provenienza."
             )
