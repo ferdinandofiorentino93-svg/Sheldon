@@ -165,6 +165,7 @@ fun SheldonScreen(
             } else if (activeSection == SheldonSection.DUPLICATES) {
                 DuplicateReviewPanel(
                     state = state,
+                    onRequestPermission = onRequestPermission,
                     onAnalyze = onAnalyzeDuplicates,
                     onToggleSelection = onToggleSelection
                 )
@@ -277,6 +278,7 @@ fun SheldonScreen(
 @Composable
 private fun DuplicateReviewPanel(
     state: SheldonState,
+    onRequestPermission: () -> Unit,
     onAnalyze: () -> Unit,
     onToggleSelection: (Long) -> Unit
 ) {
@@ -317,7 +319,7 @@ private fun DuplicateReviewPanel(
         }
 
         when {
-            !state.hasAccess -> PermissionPanel(onRequestPermission = {})
+            !state.hasAccess -> PermissionPanel(onRequestPermission)
             !state.hasAnalyzedDuplicates -> Box(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
                 contentAlignment = Alignment.Center
