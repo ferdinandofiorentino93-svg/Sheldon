@@ -165,8 +165,8 @@ object ImageClassifier {
         }
 
         val documentOwner = documentApps.any { owner.contains(it) }
-        val documentPath = pathSegments(path).any { segment -> documentHints.any { segment.contains(it) } }
-        val documentName = documentHints.any { name.contains(it) }
+        val documentPath = !scanPath && pathSegments(path).any { segment -> documentHints.any { segment.contains(it) } }
+        val documentName = !scanPath && documentHints.any { name.contains(it) }
         if (documentOwner || documentPath || documentName) {
             evidence += Evidence(
                 ImageCategory.DOCUMENT,
