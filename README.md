@@ -11,6 +11,10 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Indicazione della confidenza e della motivazione della classificazione.
 - Correzione manuale della categoria; le correzioni vengono ricordate localmente per le immagini interessate.
 - Ricerca, filtri per categoria e selezione multipla.
+- Analisi locale dei duplicati: SHA-256 per identificare copie identiche anche con nome o cartella diversi.
+- Rilevamento prudente di immagini visivamente simili tramite hash percettivo su miniature locali; i risultati sono suggerimenti da verificare, non duplicati certi.
+- Raggruppamento dei risultati con anteprime selezionabili e stima dello spazio recuperabile calcolata soltanto sulle copie identiche, mantenendo almeno una copia per gruppo.
+- La selezione non comporta alcuna azione automatica: spostamento ed eliminazione richiedono un'azione esplicita e, per l'eliminazione, la conferma di Android.
 - Spostamento reale in `Pictures/Sheldon/<raccolta>/`, con aggiornamento del percorso MediaStore: le immagini restano visibili nelle gallerie Android.
 - Eliminazione tramite la richiesta di conferma di Android.
 - Modulo separato **ChatGPT** con collegamenti alle aree ufficiali Immagini e Libreria/Spazio, più istruzioni di rimozione assistita.
@@ -48,6 +52,10 @@ Riferimenti ufficiali:
 - [Immagini in ChatGPT](https://help.openai.com/it-it/articles/11084440-images-in-chatgpt)
 - [Usare la Libreria per gestire i file](https://help.openai.com/it-it/articles/20001052-using-library-to-manage-files-in-chatgpt)
 - [Chat e conservazione dei file](https://help.openai.com/en/articles/8983778-chat-and-file-retention-in-chatgpt)
+
+## Analisi dei duplicati
+
+L'analisi viene avviata manualmente dalla sezione **Duplicati**. Le copie identiche vengono confrontate con SHA-256 dopo un primo raggruppamento per dimensione del file. Le immagini simili vengono individuate con una firma percettiva calcolata su miniature ottenute da MediaStore: il confronto è indicativo e può proporre immagini della stessa scena che non sono duplicati. I file non vengono caricati, spostati o eliminati durante la scansione. La stima dello spazio potenzialmente recuperabile considera esclusivamente le copie identiche e sottrae la dimensione della copia più grande di ogni gruppo; resta una stima da verificare prima di eliminare.
 
 ## Limiti della classificazione
 
