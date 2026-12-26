@@ -5,7 +5,7 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 ## Funzioni iniziali
 
 - Scansione delle immagini locali tramite MediaStore.
-- Classificazione per fotocamera, screenshot, download, creazioni digitali, immagini modificate, social/messaggistica e immagini da verificare.
+- Classificazione per foto, screenshot, download, creazioni digitali/IA, disegni, meme, scansioni, documenti, immagini modificate, social/messaggistica e immagini da verificare.
 - Analisi locale con segnali pesati: nome, cartella, app proprietaria e metadati EXIF quando disponibili.
 - Rilevamento più prudente di screenshot, social/chat, download, fotoritocco e creazioni digitali; in caso di segnali contrastanti l'immagine viene lasciata in **Da verificare** invece di assegnare una categoria poco affidabile.
 - Indicazione della confidenza e della motivazione della classificazione.
@@ -14,7 +14,7 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Analisi locale dei duplicati: SHA-256 per identificare copie identiche anche con nome o cartella diversi.
 - Rilevamento prudente di immagini visivamente simili tramite hash percettivo su miniature locali; i risultati sono suggerimenti da verificare, non duplicati certi.
 - Raggruppamento dei risultati con anteprime selezionabili e stima dello spazio recuperabile calcolata soltanto sulle copie identiche, mantenendo almeno una copia per gruppo.
-- La selezione non comporta alcuna azione automatica: spostamento ed eliminazione richiedono un'azione esplicita e, per l'eliminazione, la conferma di Android.
+- La selezione non comporta alcuna azione automatica: prima dell'eliminazione viene mostrata una schermata di riepilogo con anteprime e dimensione complessiva; la cancellazione richiede poi la conferma di Android.
 - Spostamento reale in `Pictures/Sheldon/<raccolta>/`, con aggiornamento del percorso MediaStore: le immagini restano visibili nelle gallerie Android.
 - Eliminazione tramite la richiesta di conferma di Android.
 - Modulo separato **ChatGPT** con collegamenti alle aree ufficiali Immagini e Libreria/Spazio, più istruzioni di rimozione assistita.
@@ -59,4 +59,4 @@ L'analisi viene avviata manualmente dalla sezione **Duplicati**. Le copie identi
 
 ## Limiti della classificazione
 
-La provenienza non è sempre ricostruibile con certezza: alcune app rimuovono i metadati, rinominano i file o salvano immagini in cartelle generiche. Sheldon combina quindi più indizi e riduce la confidenza quando sono deboli o discordanti; in caso di dubbio usa **Da verificare**. La classificazione resta basata su regole locali e non invia immagini a un modello IA remoto.
+La provenienza non è sempre ricostruibile con certezza: le categorie per meme, disegni, scansioni e documenti si basano su segnali riconoscibili in nome, cartella, app proprietaria o software EXIF, non su una comprensione visiva semantica. Alcune app rimuovono i metadati, rinominano i file o salvano immagini in cartelle generiche. Sheldon combina quindi più indizi e riduce la confidenza quando sono deboli o discordanti; in caso di dubbio usa **Da verificare**. La classificazione resta basata su regole locali e non invia immagini a un modello IA remoto.
