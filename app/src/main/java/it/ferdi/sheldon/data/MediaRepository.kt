@@ -26,6 +26,7 @@ class MediaRepository {
             MediaStore.Images.Media.MIME_TYPE,
             MediaStore.Images.Media.SIZE,
             MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.DATE_MODIFIED,
             MediaStore.Images.Media.DATE_TAKEN,
             MediaStore.Images.Media.WIDTH,
             MediaStore.Images.Media.HEIGHT,
@@ -46,6 +47,7 @@ class MediaRepository {
             val mimeColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
             val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
             val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
+            val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
             val takenColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
             val widthColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
             val heightColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.HEIGHT)
@@ -87,6 +89,7 @@ class MediaRepository {
                     mimeType = cursor.getString(mimeColumn) ?: "image/*",
                     sizeBytes = cursor.getLong(sizeColumn),
                     dateAddedSeconds = cursor.getLong(addedColumn),
+                    dateModifiedSeconds = cursor.getLong(modifiedColumn),
                     width = cursor.getInt(widthColumn),
                     height = cursor.getInt(heightColumn),
                     relativePath = relativePath,
