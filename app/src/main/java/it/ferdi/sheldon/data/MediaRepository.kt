@@ -59,9 +59,15 @@ class MediaRepository {
                 val owner = cursor.getString(ownerColumn)
                 val uri = ContentUris.withAppendedId(collection, id)
 
-                val shouldReadExif = relativePath.contains("DCIM", ignoreCase = true) ||
-                    relativePath.contains("Camera", ignoreCase = true) ||
-                    owner.orEmpty().contains("camera", ignoreCase = true)
+                val exifRelevantHints = listOf(
+                    "dcim", "camera", "download", "lightroom", "snapseed",
+                    "photoshop", "picsart", "canva", "procreate", "ibis",
+                    "midjourney", "stable diffusion", "firefly"
+                )
+                val shouldReadExif = exifRelevantHints.any { hint ->
+                    relativePath.contains(hint, ignoreCase = true) ||
+                        owner.orEmpty().contains(hint, ignoreCase = true)
+                }
                 val exif = if (shouldReadExif) readExif(resolver.openInputStream(uri)) else ExifHints()
                 val classification = ImageClassifier.classify(
                     fileName = displayName,
