@@ -10,8 +10,13 @@ import it.ferdi.sheldon.data.DuplicateGroup
 import it.ferdi.sheldon.data.DuplicateScanner
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
+import it.ferdi.sheldon.data.SemanticImageSearchEngine
 import it.ferdi.sheldon.data.MediaRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class SemanticMediaResult(val item: MediaItem, val score: Float)
 
 data class SheldonState(
     val items: List<MediaItem> = emptyList(),
@@ -24,12 +29,21 @@ data class SheldonState(
     val message: String? = null,
     val duplicateGroups: List<DuplicateGroup> = emptyList(),
     val isAnalyzingDuplicates: Boolean = false,
-    val hasAnalyzedDuplicates: Boolean = false
+    val hasAnalyzedDuplicates: Boolean = false,
+    val semanticQuery: String = "",
+    val semanticResults: List<SemanticMediaResult> = emptyList(),
+    val isSemanticSearching: Boolean = false,
+    val semanticProgress: Float? = null,
+    val semanticPhase: String = "",
+    val semanticMessage: String? = null,
+    val semanticCompleted: Int = 0,
+    val semanticTotal: Int = 0
 )
 
 class SheldonViewModel : ViewModel() {
     private val repository = MediaRepository()
     private val duplicateScanner = DuplicateScanner()
+    private val semanticSearchEngine = SemanticImageSearchEngine()
 
     var state by mutableStateOf(SheldonState())
         private set
@@ -47,7 +61,9 @@ class SheldonViewModel : ViewModel() {
             hasFullAccess = hasFullAccess,
             message = null,
             duplicateGroups = emptyList(),
-            hasAnalyzedDuplicates = false
+            hasAnalyzedDuplicates = false,
+            semanticResults = emptyList(),
+            semanticMessage = null
         )
         viewModelScope.launch {
             runCatching {
@@ -62,7 +78,8 @@ class SheldonViewModel : ViewModel() {
                     hasFullAccess = hasFullAccess,
                     message = null,
                     duplicateGroups = emptyList(),
-                    hasAnalyzedDuplicates = false
+                    hasAnalyzedDuplicates = false,
+                    semanticResults = emptyList()
                 )
             }.onFailure { error ->
                 state = state.copy(
@@ -95,6 +112,64 @@ class SheldonViewModel : ViewModel() {
                 state = state.copy(
                     isAnalyzingDuplicates = false,
                     message = error.message ?: "Non è stato possibile analizzare le immagini."
+                )
+            }
+        }
+    }
+    fun setSemanticQuery(value: String) {
+        state = state.copy(semanticQuery = value)
+    }
+
+    fun searchSemantically(context: Context) {
+        val query = state.semanticQuery.trim()
+        val imageSnapshot = state.items
+        if (query.isBlank() || imageSnapshot.isEmpty() || state.isSemanticSearching) return
+
+        state = state.copy(
+            isSemanticSearching = true,
+            semanticProgress = null,
+            semanticPhase = "start",
+            semanticMessage = "Preparazione della ricerca visiva…",
+            semanticCompleted = 0,
+            semanticTotal = imageSnapshot.size,
+            semanticResults = emptyList()
+        )
+
+        viewModelScope.launch {
+            runCatching {
+                semanticSearchEngine.search(context.applicationContext, imageSnapshot, query) { progress ->
+                    withContext(Dispatchers.Main.immediate) {
+                        state = state.copy(
+                            semanticPhase = progress.phase,
+                            semanticProgress = progress.progress,
+                            semanticMessage = progress.message,
+                            semanticCompleted = progress.completed,
+                            semanticTotal = progress.total
+                        )
+                    }
+                }
+            }.onSuccess { hits ->
+                val byId = imageSnapshot.associateBy { it.id }
+                val results = hits.mapNotNull { hit ->
+                    byId[hit.mediaId]?.let { item -> SemanticMediaResult(item, hit.score) }
+                }
+                state = state.copy(
+                    isSemanticSearching = false,
+                    semanticProgress = 1f,
+                    semanticPhase = "complete",
+                    semanticResults = results,
+                    semanticMessage = if (results.isEmpty()) {
+                        "Non ho trovato immagini pertinenti a questa richiesta."
+                    } else {
+                        "Trovate ${results.size} immagini, ordinate per somiglianza visiva. Puoi selezionarle per spostarle o gestirle."
+                    }
+                )
+            }.onFailure { error ->
+                state = state.copy(
+                    isSemanticSearching = false,
+                    semanticProgress = null,
+                    semanticPhase = "error",
+                    semanticMessage = error.message ?: "La ricerca visiva non è riuscita."
                 )
             }
         }
@@ -185,6 +260,11 @@ class SheldonViewModel : ViewModel() {
             )
             refresh(context, state.hasFullAccess)
         }
+    }
+
+    override fun onCleared() {
+        semanticSearchEngine.close()
+        super.onCleared()
     }
 
     private fun applySavedCorrections(
