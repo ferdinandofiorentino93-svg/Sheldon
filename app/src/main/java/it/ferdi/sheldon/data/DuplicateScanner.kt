@@ -9,7 +9,6 @@ import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 
 enum class DuplicateKind(val label: String, val explanation: String) {
     EXACT(
@@ -155,13 +154,14 @@ class DuplicateScanner {
     ): Long? {
         var bitmap: Bitmap? = null
         return try {
-            bitmap = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
+            val thumbnail = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
+            bitmap = thumbnail
             var result = 0L
             for (y in 0 until 8) {
                 for (x in 0 until 8) {
-                    val left = luminance(bitmap.getPixel(x, y))
-                    val right = luminance(bitmap.getPixel(x + 1, y))
-                    result = (result shl 1) or if (left > right) 1L else 0L
+                    val left = luminance(thumbnail.getPixel(x, y))
+                    val right = luminance(thumbnail.getPixel(x + 1, y))
+                    result = (result shl 1) or (if (left > right) 1L else 0L)
                 }
             }
             result
