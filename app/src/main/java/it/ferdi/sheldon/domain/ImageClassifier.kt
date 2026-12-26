@@ -40,11 +40,31 @@ object ImageClassifier {
         "facetune", "pixelmator", "polarr", "adobe photoshop"
     )
     private val digitalApps = listOf(
-        "canva", "ibispaint", "ibis paint", "medibang", "procreate",
-        "illustrator", "krita", "sketchbook", "midjourney",
-        "stable diffusion", "dall-e", "dalle", "firefly",
-        "leonardo", "comfyui", "ai-generated", "ai_generated",
-        "digital-art", "digital_art"
+        "canva", "illustrator", "midjourney", "stable diffusion",
+        "dall-e", "dalle", "firefly", "leonardo", "comfyui",
+        "ai-generated", "ai_generated", "digital-art", "digital_art"
+    )
+    private val drawingApps = listOf(
+        "ibispaint", "ibis paint", "medibang", "procreate", "krita",
+        "sketchbook", "clip studio", "clipstudio", "infinite painter",
+        "artflow", "autodesk sketchbook", "concepts"
+    )
+    private val memeApps = listOf(
+        "mematic", "imgflip", "meme generator", "memegenerator", "kapwing"
+    )
+    private val memeHints = listOf("meme", "memes", "reaction image", "reaction_image")
+    private val scanApps = listOf(
+        "camscanner", "cam scanner", "adobe scan", "adobescan",
+        "microsoft lens", "microsoftlens", "office lens", "officelens",
+        "genius scan", "vflat", "notebloc", "scanbot", "simple scanner",
+        "document scanner"
+    )
+    private val documentApps = listOf(
+        "adobe acrobat", "microsoft office", "wps office", "google docs"
+    )
+    private val documentHints = listOf(
+        "documenti", "documents", "document", "fattura", "invoice",
+        "ricevuta", "receipt", "contratto", "contract"
     )
     private val cameraApps = listOf(
         "camera", "googlecamera", "google.camera", "sec.android.app.camera"
@@ -106,6 +126,52 @@ object ImageClassifier {
                 ImageCategory.DIGITAL,
                 if (digitalOwner || digitalSoftware) 95 else if (digitalPath) 89 else 82,
                 "Nome, cartella, applicazione o metadati indicano una creazione grafica o digitale."
+            )
+        }
+
+        val drawingOwner = drawingApps.any { owner.contains(it) }
+        val drawingSoftware = drawingApps.any { software.contains(it) }
+        val drawingPath = pathSegments(path).any { segment -> drawingApps.any { segment.contains(it) } }
+        if (drawingOwner || drawingSoftware || drawingPath) {
+            evidence += Evidence(
+                ImageCategory.DRAWING,
+                if (drawingOwner || drawingSoftware) 96 else 88,
+                "Applicazione, metadati o cartella indicano un'app per illustrazione o disegno."
+            )
+        }
+
+        val memeOwner = memeApps.any { owner.contains(it) } || owner.contains("meme")
+        val memePath = pathSegments(path).any { segment -> memeHints.any { segment.contains(it) } }
+        val memeName = memeHints.any { name.contains(it) }
+        if (memeOwner || memePath || memeName) {
+            evidence += Evidence(
+                ImageCategory.MEME,
+                if (memeOwner || memePath) 93 else 82,
+                "Nome, cartella o applicazione suggeriscono un meme o un'immagine di reazione."
+            )
+        }
+
+        val scanOwner = scanApps.any { owner.contains(it) }
+        val scanSoftware = scanApps.any { software.contains(it) }
+        val scanPath = pathSegments(path).any { segment ->
+            listOf("scan", "scans", "scanner", "scansioni").any { segment.contains(it) }
+        }
+        if (scanOwner || scanSoftware || scanPath) {
+            evidence += Evidence(
+                ImageCategory.SCAN,
+                if (scanOwner || scanSoftware) 97 else 87,
+                "Applicazione, software o cartella indicano una scansione."
+            )
+        }
+
+        val documentOwner = documentApps.any { owner.contains(it) }
+        val documentPath = pathSegments(path).any { segment -> documentHints.any { segment.contains(it) } }
+        val documentName = documentHints.any { name.contains(it) }
+        if (documentOwner || documentPath || documentName) {
+            evidence += Evidence(
+                ImageCategory.DOCUMENT,
+                if (documentOwner) 91 else if (documentPath) 86 else 78,
+                "Nome, cartella o applicazione sono associati a documenti o ricevute."
             )
         }
 
