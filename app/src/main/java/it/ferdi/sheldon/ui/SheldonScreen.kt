@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import it.ferdi.sheldon.data.DuplicateKind
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 
@@ -334,7 +335,7 @@ private fun DuplicateReviewPanel(
 
         if (state.hasAnalyzedDuplicates && state.duplicateGroups.isNotEmpty()) {
             val reclaimableBytes = state.duplicateGroups
-                .filter { it.kind.name == "EXACT" }
+                .filter { it.kind == DuplicateKind.EXACT }
                 .sumOf { group ->
                     (group.images.sumOf { it.sizeBytes } - (group.images.maxOfOrNull { it.sizeBytes } ?: 0L))
                         .coerceAtLeast(0L)
