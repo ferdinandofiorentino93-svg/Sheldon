@@ -88,14 +88,16 @@ class SemanticImageSearchEngine {
 
         val store = SemanticVectorStore(appContext)
         try {
-            val currentIds = images.asSequence().map { it.id }.toSet()
-            store.removeMissing(currentIds)
+            val expectedSignatures = images.associate { it.id to imageSignature(it) }
+            // Remove deleted photos and vectors made with a previous visual-token configuration.
+            // Old and new embeddings must never be ranked together.
+            store.retainExpectedSignatures(expectedSignatures)
+            val signatures = store.loadSignatures()
 
             // Prepare the text query once. Image vectors then arrive progressively.
             val queryVector = embedText("task: search result | query: " + query)
-            val signatures = store.loadSignatures()
             val uncachedTotal = images.count { image ->
-                signatures[image.id] != imageSignature(image)
+                signatures[image.id] != expectedSignatures[image.id]
             }
             val total = images.size
             val resolver = appContext.contentResolver
@@ -518,23 +520,27 @@ private class SemanticVectorStore(context: Context) :
             if (cursor.moveToFirst()) cursor.getInt(0) else 0
         }
 
-    fun removeMissing(validIds: Set<Long>) {
+    fun retainExpectedSignatures(expected: Map<Long, String>) {
         val stale = mutableListOf<Long>()
-        readableDatabase.rawQuery("SELECT media_id FROM semantic_vectors", null).use { cursor ->
+        readableDatabase.rawQuery(
+            "SELECT media_id, signature FROM semantic_vectors",
+            null
+        ).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(0)
-                if (id !in validIds) stale += id
+                if (expected[id] != cursor.getString(1)) stale += id
             }
         }
         if (stale.isNotEmpty()) {
-            writableDatabase.beginTransaction()
+            val db = writableDatabase
+            db.beginTransaction()
             try {
                 stale.forEach { id ->
-                    writableDatabase.delete("semantic_vectors", "media_id = ?", arrayOf(id.toString()))
+                    db.delete("semantic_vectors", "media_id = ?", arrayOf(id.toString()))
                 }
-                writableDatabase.setTransactionSuccessful()
+                db.setTransactionSuccessful()
             } finally {
-                writableDatabase.endTransaction()
+                db.endTransaction()
             }
         }
     }
