@@ -75,7 +75,7 @@ fun ChatGptLibraryPanel(
             ) {
                 Text("Libreria / ChatGPT Spazio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Qui trovi file caricati e creati, comprese le immagini salvate separatamente dalle conversazioni. Apri la Libreria o Spazio, filtra per origine (Caricati o Generati) e tipo di file (Immagini), poi esamina le anteprime e rimuovi i file che non vuoi conservare usando le opzioni disponibili nell'account.",
+                    "Qui trovi file caricati e creati, comprese le immagini salvate separatamente dalle conversazioni. Apri Libreria o ChatGPT Spazio e cerca il contenuto. Sul web puoi usare i filtri per origine (Caricati o Generati) e tipo di file (Immagini); nell'app mobile i controlli possono variare. Esamina le anteprime e usa le opzioni dell'elemento per rimuovere i file che non vuoi conservare.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Button(
