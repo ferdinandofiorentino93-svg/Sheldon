@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +60,8 @@ import coil.compose.AsyncImage
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class SheldonSection { PHONE, CHATGPT }
+
 @Composable
 fun SheldonScreen(
     state: SheldonState,
@@ -76,33 +75,61 @@ fun SheldonScreen(
     onMoveRequest: (String) -> Unit,
     onDeleteRequest: () -> Unit,
     onCorrectCategory: (ImageCategory) -> Unit,
+    onOpenChatGptLibrary: () -> Unit,
+    onOpenChatGptImages: () -> Unit,
+    onOpenChatGptGuide: () -> Unit,
     onClearSelection: () -> Unit
 ) {
     var showMoveDialog by remember { mutableStateOf(false) }
     var showCorrectionDialog by remember { mutableStateOf(false) }
+    var activeSection by remember { mutableStateOf(SheldonSection.PHONE) }
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
-                title = {
-                    Column {
-                        Text("Sheldon", fontWeight = FontWeight.Bold)
-                        Text(
-                            "Il tuo archivio immagini",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Aggiorna galleria")
+            Column {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Sheldon", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                if (activeSection == SheldonSection.PHONE) "Gestore locale delle immagini"
+                                else "Gestione assistita della Libreria ChatGPT",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (activeSection == SheldonSection.PHONE) {
+                            IconButton(onClick = onRefresh) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Aggiorna galleria")
+                            }
+                        }
                     }
                 }
-            )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = activeSection == SheldonSection.PHONE,
+                        onClick = { activeSection = SheldonSection.PHONE },
+                        label = { Text("Telefono") }
+                    )
+                    FilterChip(
+                        selected = activeSection == SheldonSection.CHATGPT,
+                        onClick = { activeSection = SheldonSection.CHATGPT },
+                        label = { Text("ChatGPT") }
+                    )
+                }
+            }
         },
         bottomBar = {
-            if (state.selectedIds.isNotEmpty()) {
+            if (activeSection == SheldonSection.PHONE && state.selectedIds.isNotEmpty()) {
                 SelectionBar(
                     selectedCount = state.selectedIds.size,
                     onMove = { showMoveDialog = true },
@@ -119,6 +146,13 @@ fun SheldonScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (activeSection == SheldonSection.CHATGPT) {
+                ChatGptLibraryPanel(
+                    onOpenLibrary = onOpenChatGptLibrary,
+                    onOpenImages = onOpenChatGptImages,
+                    onOpenGuide = onOpenChatGptGuide
+                )
+            } else {
             if (state.hasAccess && !state.hasFullAccess) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -198,6 +232,7 @@ fun SheldonScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
+            }
             }
         }
     }
