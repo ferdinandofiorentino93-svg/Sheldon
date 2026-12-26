@@ -95,6 +95,8 @@ private fun SheldonApp(viewModel: SheldonViewModel = viewModel()) {
             permissionLauncher.launch(requiredImagePermissions())
         },
         onAnalyzeDuplicates = { viewModel.analyzeDuplicates(context) },
+        onSemanticQueryChanged = viewModel::setSemanticQuery,
+        onSemanticSearch = { viewModel.searchSemantically(context) },
         onRefresh = {
             val permission = readImagePermissionState(context)
             viewModel.updatePermission(permission.hasAccess, permission.hasFullAccess)
