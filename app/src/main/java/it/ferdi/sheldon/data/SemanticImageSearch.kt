@@ -36,7 +36,8 @@ data class SemanticSearchProgress(
     val progress: Float?,
     val completed: Int = 0,
     val total: Int = 0,
-    val message: String
+    val message: String,
+    val results: List<SemanticSearchHit> = emptyList()
 )
 
 /**
@@ -90,58 +91,122 @@ class SemanticImageSearchEngine {
             val currentIds = images.asSequence().map { it.id }.toSet()
             store.removeMissing(currentIds)
 
-            var failed = 0
+            // Prepare the text query once. Image vectors then arrive progressively.
+            val queryVector = embedText("task: search result | query: " + query)
+            val signatures = store.loadSignatures()
+            val uncachedTotal = images.count { image ->
+                signatures[image.id] != imageSignature(image)
+            }
             val total = images.size
             val resolver = appContext.contentResolver
+            val pending = ArrayList<StoredSemanticVector>(WRITE_BATCH_SIZE)
 
-            images.forEachIndexed { index, image ->
+            var cachedCount = 0
+            var attemptedCount = 0
+            var failedCount = 0
+            var cumulativeImageMs = 0L
+            var completed = 0
+
+            images.forEach { image ->
                 coroutineContext.ensureActive()
                 val signature = imageSignature(image)
-                if (store.signatureFor(image.id) != signature) {
+
+                if (signatures[image.id] == signature) {
+                    cachedCount++
+                } else {
+                    val imageStarted = android.os.SystemClock.elapsedRealtime()
                     val embedding = runCatching {
                         embedImage(resolver, image.uri)
                     }.getOrNull()
+                    val imageElapsed = (android.os.SystemClock.elapsedRealtime() - imageStarted).coerceAtLeast(1L)
+                    attemptedCount++
+                    cumulativeImageMs += imageElapsed
 
                     if (embedding != null) {
-                        store.upsert(image.id, signature, embedding)
+                        pending += StoredSemanticVector(image.id, signature, embedding)
+                        signatures[image.id] = signature
                     } else {
-                        failed++
+                        failedCount++
                     }
                 }
 
-                val completed = index + 1
-                if (completed == total || completed % 8 == 0) {
+                completed++
+                if (completed == total || completed % PROGRESS_INTERVAL == 0) {
+                    // One SQLite transaction for a group of vectors avoids a durable write per photo.
+                    store.upsertBatch(pending)
+                    pending.clear()
+
+                    val partialHits = store.nearest(queryVector)
+                    val averageImageMs = if (attemptedCount > 0) {
+                        cumulativeImageMs.toDouble() / attemptedCount
+                    } else {
+                        0.0
+                    }
+                    val remainingNewImages = (uncachedTotal - attemptedCount).coerceAtLeast(0)
+                    val etaSeconds = if (averageImageMs > 0.0) {
+                        (averageImageMs * remainingNewImages / 1000.0).toLong()
+                    } else {
+                        null
+                    }
+                    val etaText = etaSeconds?.let(::formatEta)
+                    val backendName = activeDelegate?.name ?: "non disponibile"
+                    val averageText = if (averageImageMs > 0.0) {
+                        String.format(java.util.Locale.ITALY, "%.1f s/immagine", averageImageMs / 1000.0)
+                    } else {
+                        "calcolo velocità…"
+                    }
+                    val message = buildString {
+                        append("Analizzate ")
+                        append(completed)
+                        append(" / ")
+                        append(total)
+                        append(" · già indicizzate ")
+                        append(cachedCount)
+                        append(" · nuove ")
+                        append(attemptedCount)
+                        append(" / ")
+                        append(uncachedTotal)
+                        append(" · ")
+                        append(backendName)
+                        append(" · ")
+                        append(averageText)
+                        if (etaText != null) {
+                            append(" · stima rimanente ")
+                            append(etaText)
+                        }
+                        if (failedCount > 0) {
+                            append(" · errori ")
+                            append(failedCount)
+                        }
+                    }
+
                     onProgress(
                         SemanticSearchProgress(
                             phase = "index",
                             progress = completed.toFloat() / total.coerceAtLeast(1),
                             completed = completed,
                             total = total,
-                            message = "Analisi visiva: " + completed + " di " + total +
-                                " · indice pronto: " + store.count()
+                            message = message,
+                            results = partialHits
                         )
                     )
                 }
             }
 
-            onProgress(
-                SemanticSearchProgress(
-                    phase = "query",
-                    progress = null,
-                    completed = total,
-                    total = total,
-                    message = "Sto cercando: " + query
-                )
-            )
-
-            val queryText = "task: search result | query: " + query
-            val queryVector = embedText(queryText)
             val hits = store.nearest(queryVector)
-
-            val status = if (failed > 0) {
-                "Ricerca completata. Immagini non analizzabili: " + failed + "."
-            } else {
-                "Ricerca completata su " + total + " immagini."
+            val status = buildString {
+                append("Ricerca completata su ")
+                append(total)
+                append(" immagini · nuove analizzate ")
+                append(attemptedCount)
+                append(" · già in indice ")
+                append(cachedCount)
+                append(" · acceleratore ")
+                append(activeDelegate?.name ?: "non disponibile")
+                if (failedCount > 0) {
+                    append(" · non analizzabili ")
+                    append(failedCount)
+                }
             }
             onProgress(
                 SemanticSearchProgress(
@@ -149,12 +214,24 @@ class SemanticImageSearchEngine {
                     progress = 1f,
                     completed = total,
                     total = total,
-                    message = status
+                    message = status,
+                    results = hits
                 )
             )
             hits
         } finally {
             store.close()
+        }
+    }
+
+    private fun formatEta(seconds: Long): String {
+        if (seconds < 60L) return seconds.toString() + " s"
+        val hours = seconds / 3600L
+        val minutes = (seconds % 3600L) / 60L
+        return if (hours > 0L) {
+            hours.toString() + " h " + minutes + " min"
+        } else {
+            minutes.toString() + " min"
         }
     }
 
@@ -279,6 +356,10 @@ class SemanticImageSearchEngine {
                     .setTextDelegate(delegate)
                     .setVisionDelegate(delegate)
                     .setL2Normalize(true)
+                    // The pinned Gemma Gallery configuration uses 256 text tokens and
+                    // 70 vision tokens per image to reduce mobile inference work.
+                    .setMaxInputLength(MODEL_MAX_INPUT_LENGTH)
+                    .setVisionTokensPerImage(VISION_TOKENS_PER_IMAGE)
                     .setCacheDir(context.cacheDir.absolutePath)
                     .build()
 
@@ -310,7 +391,9 @@ class SemanticImageSearchEngine {
         var bitmap: Bitmap? = null
         var copiedBitmap: Bitmap? = null
         return try {
-            bitmap = resolver.loadThumbnail(uri, Size(768, 768), CancellationSignal())
+            // 256 px is sufficient for the model's 70-token visual representation and
+            // avoids decoding and converting unnecessarily large gallery thumbnails.
+            bitmap = resolver.loadThumbnail(uri, Size(256, 256), CancellationSignal())
             val source = bitmap
             val argb = if (source.config == Bitmap.Config.ARGB_8888) {
                 source
@@ -349,12 +432,16 @@ class SemanticImageSearchEngine {
     }
 
     companion object {
-        const val MODEL_ID = "embeddinggemma2-text-vision-440m-v1"
+        const val MODEL_ID = "embeddinggemma2-text-vision-440m-70tokens-v2"
         const val MODEL_FILE_NAME = "embeddinggemma-2-text-vision-440m.litertlm"
         const val MODEL_URL =
             "https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm/resolve/main/embeddinggemma-2-text-vision-440m.litertlm"
         const val MODEL_SHA256 = "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0"
 
+        private const val MODEL_MAX_INPUT_LENGTH = 256
+        private const val VISION_TOKENS_PER_IMAGE = 70
+        private const val PROGRESS_INTERVAL = 8
+        private const val WRITE_BATCH_SIZE = 8
         private const val MINIMUM_MODEL_BYTES = 350L * 1024L * 1024L
         private const val REQUIRED_FREE_BYTES = 600L * 1024L * 1024L
         private const val PREFS_NAME = "sheldon_semantic_model"
@@ -390,25 +477,40 @@ private class SemanticVectorStore(context: Context) :
         onCreate(db)
     }
 
-    fun signatureFor(mediaId: Long): String? =
+    fun loadSignatures(): MutableMap<Long, String> {
+        val signatures = HashMap<Long, String>()
         readableDatabase.rawQuery(
-            "SELECT signature FROM semantic_vectors WHERE media_id = ?",
-            arrayOf(mediaId.toString())
+            "SELECT media_id, signature FROM semantic_vectors",
+            null
         ).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
+            while (cursor.moveToNext()) {
+                signatures[cursor.getLong(0)] = cursor.getString(1)
+            }
         }
+        return signatures
+    }
 
-    fun upsert(mediaId: Long, signature: String, vector: FloatArray) {
-        val bytes = ByteBuffer.allocate(vector.size * Float.SIZE_BYTES)
-            .order(ByteOrder.LITTLE_ENDIAN)
-        vector.forEach { bytes.putFloat(it) }
-        writableDatabase.execSQL(
-            """
-            INSERT OR REPLACE INTO semantic_vectors(media_id, signature, embedding)
-            VALUES (?, ?, ?)
-            """.trimIndent(),
-            arrayOf(mediaId, signature, bytes.array())
-        )
+    fun upsertBatch(entries: List<StoredSemanticVector>) {
+        if (entries.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            entries.forEach { entry ->
+                val bytes = ByteBuffer.allocate(entry.vector.size * Float.SIZE_BYTES)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                entry.vector.forEach { bytes.putFloat(it) }
+                db.execSQL(
+                    """
+                    INSERT OR REPLACE INTO semantic_vectors(media_id, signature, embedding)
+                    VALUES (?, ?, ?)
+                    """.trimIndent(),
+                    arrayOf(entry.mediaId, entry.signature, bytes.array())
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun count(): Int =

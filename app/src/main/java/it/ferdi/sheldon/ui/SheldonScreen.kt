@@ -399,12 +399,12 @@ private fun SemanticSearchPanel(
                         Text(if (state.isSemanticSearching) "Analisi in corso…" else "Cerca nella galleria")
                     }
                     Text(
-                        "La prima ricerca scarica il modello IA (circa 388 MB) e crea l'indice visivo. Le successive riutilizzano l'indice e aggiornano solo le immagini nuove o modificate.",
+                        "La prima ricerca indicizza la galleria una volta sola. Sheldon elabora una foto alla volta, mostra i risultati man mano e riutilizza poi l'indice: le ricerche successive sono molto più rapide.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "Elaborazione locale: le foto e le ricerche restano sul telefono.",
+                        "Ottimizzazioni: 70 token visivi, miniature da 256 px e salvataggi raggruppati. Foto e ricerche restano sul telefono.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )

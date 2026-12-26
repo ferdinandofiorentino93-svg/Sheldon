@@ -12,6 +12,8 @@ Sheldon è un gestore locale delle immagini per Android. Non crea una galleria s
 - Correzione manuale della categoria; le correzioni vengono ricordate localmente per le immagini interessate.
 - Ricerca, filtri per categoria e selezione multipla.
 - Ricerca semantica locale con EmbeddingGemma 2 Text–Vision: scrivi richieste come “fumetti”, “manga”, “Batman”, “animali” o “paesaggi” per trovare le immagini pertinenti in tutta la galleria autorizzata.
+- Indicizzazione ottimizzata per telefoni: 70 token visivi per immagine, miniature da 256 px, lettura in blocco delle firme già indicizzate e salvataggio dei vettori in transazioni SQLite raggruppate.
+- Risultati progressivi durante la prima scansione, con indicazione di GPU/CPU, media di secondi per immagine e stima del tempo rimanente.
 - Primo utilizzo: download del modello multimodale (circa 388 MB), verificato tramite SHA-256; dopo il download, ricerca e indicizzazione funzionano offline.
 - Indice semantico privato sul dispositivo: conserva vettori e ID MediaStore, non copie delle fotografie. Reindicizza le immagini quando cambiano dimensione, nome, percorso o data di modifica.
 - Analisi locale dei duplicati: SHA-256 per identificare copie identiche anche con nome o cartella diversi.

@@ -144,7 +144,13 @@ class SheldonViewModel : ViewModel() {
                             semanticProgress = progress.progress,
                             semanticMessage = progress.message,
                             semanticCompleted = progress.completed,
-                            semanticTotal = progress.total
+                            semanticTotal = progress.total,
+                            semanticResults = if (progress.phase == "index" || progress.phase == "complete") {
+                                val byId = imageSnapshot.associateBy { it.id }
+                                progress.results.mapNotNull { hit ->
+                                    byId[hit.mediaId]?.let { item -> SemanticMediaResult(item, hit.score) }
+                                }
+                            } else state.semanticResults
                         )
                     }
                 }
