@@ -40,6 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -64,7 +65,7 @@ import it.ferdi.sheldon.data.DuplicateKind
 import it.ferdi.sheldon.data.ImageCategory
 import it.ferdi.sheldon.data.MediaItem
 
-private enum class SheldonSection { PHONE, DUPLICATES, CHATGPT }
+private enum class SheldonSection { PHONE, SEARCH, DUPLICATES, CHATGPT }
 
 @Composable
 fun SheldonScreen(
@@ -73,6 +74,8 @@ fun SheldonScreen(
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
     onAnalyzeDuplicates: () -> Unit,
+    onSemanticQueryChanged: (String) -> Unit,
+    onSemanticSearch: () -> Unit,
     onSearchChanged: (String) -> Unit,
     onCategorySelected: (ImageCategory?) -> Unit,
     onToggleSelection: (Long) -> Unit,
@@ -106,6 +109,7 @@ fun SheldonScreen(
                             Text(
                                 when (activeSection) {
                                     SheldonSection.PHONE -> "Gestore locale delle immagini"
+                                    SheldonSection.SEARCH -> "Ricerca immagini con intelligenza artificiale"
                                     SheldonSection.DUPLICATES -> "Analisi duplicati e immagini simili"
                                     SheldonSection.CHATGPT -> "Gestione assistita della Libreria ChatGPT"
                                 },
@@ -128,6 +132,11 @@ fun SheldonScreen(
                         selected = activeSection == SheldonSection.PHONE,
                         onClick = { activeSection = SheldonSection.PHONE },
                         label = { Text("Telefono") }
+                    )
+                    FilterChip(
+                        selected = activeSection == SheldonSection.SEARCH,
+                        onClick = { activeSection = SheldonSection.SEARCH },
+                        label = { Text("Cerca") }
                     )
                     FilterChip(
                         selected = activeSection == SheldonSection.DUPLICATES,
@@ -166,6 +175,14 @@ fun SheldonScreen(
                     onOpenLibrary = onOpenChatGptLibrary,
                     onOpenImages = onOpenChatGptImages,
                     onOpenGuide = onOpenChatGptGuide
+                )
+            } else if (activeSection == SheldonSection.SEARCH) {
+                SemanticSearchPanel(
+                    state = state,
+                    onRequestPermission = onRequestPermission,
+                    onQueryChanged = onSemanticQueryChanged,
+                    onSearch = onSemanticSearch,
+                    onToggleSelection = onToggleSelection
                 )
             } else if (activeSection == SheldonSection.DUPLICATES) {
                 DuplicateReviewPanel(
@@ -327,6 +344,202 @@ fun SheldonScreen(
                 TextButton(onClick = { showDeletePreview = false }) { Text("Annulla") }
             }
         )
+    }
+}
+
+@Composable
+private fun SemanticSearchPanel(
+    state: SheldonState,
+    onRequestPermission: () -> Unit,
+    onQueryChanged: (String) -> Unit,
+    onSearch: () -> Unit,
+    onToggleSelection: (Long) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (!state.hasAccess) {
+            PermissionPanel(onRequestPermission)
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text(
+                        "Che cosa vuoi trovare?",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedTextField(
+                        value = state.semanticQuery,
+                        onValueChange = onQueryChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("Es. fumetti, manga, Batman, animali…") },
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Button(
+                        onClick = onSearch,
+                        enabled = state.semanticQuery.isNotBlank() && !state.isSemanticSearching,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isSemanticSearching) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (state.isSemanticSearching) "Analisi in corso…" else "Cerca nella galleria")
+                    }
+                    Text(
+                        "La prima ricerca scarica il modello IA (circa 388 MB) e crea l'indice visivo. Le successive riutilizzano l'indice e aggiornano solo le immagini nuove o modificate.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Elaborazione locale: le foto e le ricerche restano sul telefono.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+
+            if (!state.hasFullAccess) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Accesso parziale: la ricerca considera soltanto le immagini autorizzate da Android.",
+                        modifier = Modifier.padding(10.dp),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+
+            state.semanticMessage?.let { message ->
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.semanticPhase == "error") MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.secondary
+                    )
+                    if (state.isSemanticSearching && state.semanticProgress != null) {
+                        LinearProgressIndicator(
+                            progress = state.semanticProgress.coerceIn(0f, 1f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (state.isSemanticSearching && state.semanticTotal > 0) {
+                        Text(
+                            state.semanticCompleted.toString() + " / " + state.semanticTotal + " immagini",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (state.semanticResults.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        state.semanticResults.size.toString() + " risultati · più pertinenti in alto",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Seleziona per gestire",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 116.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    items(state.semanticResults, key = { it.item.id }) { result ->
+                        SemanticMediaTile(
+                            result = result,
+                            selected = result.item.id in state.selectedIds,
+                            onClick = { onToggleSelection(result.item.id) }
+                        )
+                    }
+                }
+            } else if (!state.isSemanticSearching && state.semanticMessage == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Puoi cercare per soggetto o contenuto: fumetti, carte illustrate, screenshot, paesaggi, animali e molto altro.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SemanticMediaTile(
+    result: SemanticMediaResult,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+            else MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column {
+            AsyncImage(
+                model = result.item.uri,
+                contentDescription = result.item.displayName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(116.dp)
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    result.item.displayName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Somiglianza " + String.format(java.util.Locale.ITALY, "%.3f", result.score),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Text(
+                    if (selected) "Selezionata" else "Tocca per selezionare",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
