@@ -152,15 +152,17 @@ class DuplicateScanner {
         resolver: android.content.ContentResolver,
         item: MediaItem
     ): Long? {
+        var source: Bitmap? = null
         var bitmap: Bitmap? = null
         return try {
-            val thumbnail = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
-            bitmap = thumbnail
+            source = resolver.loadThumbnail(item.uri, Size(9, 8), CancellationSignal())
+            // loadThumbnail conserva le proporzioni: normalizziamo a 9x8 prima di leggere i pixel.
+            bitmap = Bitmap.createScaledBitmap(source, 9, 8, true)
             var result = 0L
             for (y in 0 until 8) {
                 for (x in 0 until 8) {
-                    val left = luminance(thumbnail.getPixel(x, y))
-                    val right = luminance(thumbnail.getPixel(x + 1, y))
+                    val left = luminance(bitmap.getPixel(x, y))
+                    val right = luminance(bitmap.getPixel(x + 1, y))
                     result = (result shl 1) or (if (left > right) 1L else 0L)
                 }
             }
@@ -168,7 +170,8 @@ class DuplicateScanner {
         } catch (_: Exception) {
             null
         } finally {
-            bitmap?.recycle()
+            if (bitmap !== source) bitmap?.recycle()
+            source?.recycle()
         }
     }
 
