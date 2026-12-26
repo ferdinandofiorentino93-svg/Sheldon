@@ -6,10 +6,14 @@ enum class ImageCategory(
     val label: String,
     val destinationFolder: String
 ) {
-    CAMERA("Fotocamera", "Fotocamera"),
+    CAMERA("Foto", "Foto"),
     SCREENSHOT("Screenshot", "Screenshot"),
     DOWNLOAD("Scaricate", "Scaricate"),
-    DIGITAL("Digitali", "Digitali"),
+    DIGITAL("Digitali e IA", "Digitali"),
+    DRAWING("Disegni", "Disegni"),
+    MEME("Meme", "Meme"),
+    SCAN("Scansioni", "Scansioni"),
+    DOCUMENT("Documenti", "Documenti"),
     EDITED("Modificate", "Modificate"),
     SOCIAL("Social e chat", "Social"),
     OTHER("Da verificare", "Da-verificare")
